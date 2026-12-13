@@ -1,148 +1,118 @@
 (() => {
   "use strict";
   const config = window.WORLDSERVA_AUTH_CONFIG || {};
-  const status = document.getElementById("status");
-  const form = document.getElementById("authForm");
-  const submit = document.getElementById("submitButton");
-  const loginTab = document.getElementById("loginTab");
-  const signupTab = document.getElementById("signupTab");
-  const nameField = document.getElementById("nameField");
-  const termsField = document.getElementById("termsField");
-  const passwordInput = document.getElementById("password");
-  const passwordToggle = document.getElementById("passwordToggle");
-  const forgotRow = document.getElementById("forgotRow");
-  const forgotPassword = document.getElementById("forgotPassword");
-  const heading = document.getElementById("authHeading");
-  const intro = document.getElementById("intro");
-  let mode = "login";
-  let client;
+  const $ = id => document.getElementById(id);
+  const status = $("status"), form = $("authForm"), submit = $("submitButton");
+  const loginTab = $("loginTab"), signupTab = $("signupTab");
+  const nameField = $("nameField"), termsField = $("termsField");
+  const otpField = $("otpField"), otpInput = $("otp");
+  const resendRow = $("resendRow"), countdown = $("countdown"), resend = $("resendOtp");
+  const heading = $("authHeading"), intro = $("intro");
+  let mode = "login", client, codeSent = false, expiresAt = 0, timer = null;
 
   const setStatus = (message, isError = false) => {
     status.textContent = message;
     status.classList.toggle("error", isError);
   };
+  const stopTimer = () => { if (timer) clearInterval(timer); timer = null; };
+  const resetCode = () => {
+    stopTimer(); codeSent = false; expiresAt = 0;
+    otpField.hidden = true; resendRow.hidden = true;
+    otpInput.required = false; otpInput.value = "";
+    $("email").readOnly = false;
+  };
+  const updateCountdown = () => {
+    const remaining = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+    const mm = String(Math.floor(remaining / 60)).padStart(2, "0");
+    const ss = String(remaining % 60).padStart(2, "0");
+    countdown.textContent = remaining ? "Code expires in " + mm + ":" + ss : "Code expired";
+    if (!remaining) {
+      stopTimer(); resend.disabled = false; otpInput.disabled = true;
+      submit.disabled = true; setStatus("Your code has expired. Request a new OTP to continue.", true);
+    }
+  };
+  const startTimer = () => {
+    stopTimer(); expiresAt = Date.now() + 120000;
+    resend.disabled = true; otpInput.disabled = false; submit.disabled = false;
+    updateCountdown(); timer = setInterval(updateCountdown, 250);
+  };
   const setMode = next => {
-    mode = next;
+    mode = next; resetCode(); form.reset();
     const signup = mode === "signup";
     loginTab.setAttribute("aria-selected", String(!signup));
     signupTab.setAttribute("aria-selected", String(signup));
-    nameField.hidden = !signup;
-    termsField.hidden = !signup;
-    forgotRow.hidden = signup;
-    document.getElementById("displayName").required = signup;
-    document.getElementById("termsAccepted").required = signup;
-    passwordInput.autocomplete = signup ? "new-password" : "current-password";
+    nameField.hidden = !signup; termsField.hidden = !signup;
+    $("displayName").required = signup; $("termsAccepted").required = signup;
     heading.textContent = signup ? "Create your account" : "Welcome back";
-    intro.textContent = signup
-      ? "Create your WORLDSERVA Domains account."
-      : "Sign in to your WORLDSERVA account.";
-    submit.textContent = signup ? "Create account" : "Sign in";
-    setStatus("");
+    intro.textContent = signup ? "Enter your details and we'll email you a one-time code." : "Enter your email and we'll send you a one-time sign-in code.";
+    submit.textContent = "Send OTP"; setStatus("");
   };
 
   if (!window.supabase || !config.url || !config.publishableKey) {
     setStatus("Account access is temporarily unavailable. Please try again later.", true);
-    submit.disabled = true;
-    return;
+    submit.disabled = true; return;
   }
-
   client = window.supabase.createClient(config.url, config.publishableKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-  });
-
-  passwordToggle.addEventListener("click", () => {
-    const reveal = passwordInput.type === "password";
-    passwordInput.type = reveal ? "text" : "password";
-    document.getElementById("eyeOpen").hidden = reveal;
-    document.getElementById("eyeClosed").hidden = !reveal;
-    passwordToggle.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
-    passwordToggle.setAttribute("aria-pressed", String(reveal));
-  });
-  forgotPassword.addEventListener("click", async event => {
-    event.preventDefault();
-    const email = document.getElementById("email").value.trim().toLowerCase();
-    if (!email) {
-      setStatus("Enter your email address first, then choose Forgot password.", true);
-      document.getElementById("email").focus();
-      return;
-    }
-    setStatus("Sending password recovery instructions…");
-    try {
-      const { error } = await client.auth.resetPasswordForEmail(email, {
-        redirectTo: new URL("/auth.html?reset=1", location.origin).href
-      });
-      if (error) throw error;
-      setStatus("If an account uses that email address, password recovery instructions will be sent. Check your inbox.");
-    } catch (error) {
-      setStatus(error?.message || "Unable to send recovery instructions. Please try again.", true);
-    }
   });
   loginTab.addEventListener("click", () => setMode("login"));
   signupTab.addEventListener("click", () => setMode("signup"));
   if (new URLSearchParams(location.search).get("mode") === "signup") setMode("signup");
 
+  const sendCode = async () => {
+    const email = $("email").value.trim().toLowerCase();
+    if (!email || !$("email").checkValidity()) throw new Error("Enter a valid email address.");
+    if (mode === "signup") {
+      if (!$("displayName").value.trim()) throw new Error("Enter your full name.");
+      if (!$("termsAccepted").checked) throw new Error("Please agree to the Terms and acknowledge the Privacy Notice.");
+    }
+    submit.disabled = true; submit.textContent = "Sending OTP…"; setStatus("Sending your one-time code…");
+    const options = mode === "signup"
+      ? { shouldCreateUser: true, data: { display_name: $("displayName").value.trim() } }
+      : { shouldCreateUser: false };
+    const { error } = await client.auth.signInWithOtp({ email, options });
+    if (error) throw error;
+    codeSent = true; $("email").readOnly = true;
+    otpField.hidden = false; resendRow.hidden = false; otpInput.required = true;
+    otpInput.focus(); startTimer();
+    submit.textContent = "Verify OTP";
+    setStatus("A six-digit code has been sent to " + email + ". Enter it before the two-minute timer ends.");
+  };
+
+  const verifyCode = async () => {
+    if (Date.now() >= expiresAt) {
+      otpInput.disabled = true; submit.disabled = true;
+      throw new Error("Your code has expired. Request a new OTP.");
+    }
+    const token = otpInput.value.trim();
+    if (!/^\d{6}$/.test(token)) throw new Error("Enter the six-digit code sent to your email.");
+    submit.disabled = true; submit.textContent = "Verifying…"; setStatus("Verifying your code…");
+    const email = $("email").value.trim().toLowerCase();
+    const { data, error } = await client.auth.verifyOtp({ email, token, type: "email" });
+    if (error) throw error;
+    if (!data.session) throw new Error("Verification did not create a session. Please request another code.");
+    const { data: verified, error: verifyError } = await client.auth.getUser();
+    if (verifyError || !verified.user) throw new Error("We could not verify your account session. Please try again.");
+    stopTimer(); setStatus("Email verified. Opening WORLDSERVA Domains…");
+    location.replace("/account.html");
+  };
+
   form.addEventListener("submit", async event => {
-    event.preventDefault();
-    setStatus("");
-    const email = document.getElementById("email").value.trim().toLowerCase();
-    const password = passwordInput.value;
-    const displayName = document.getElementById("displayName").value.trim();
-
-    if (!email || !password) {
-      setStatus("Enter your email address and password.", true);
-      return;
-    }
-    if (password.length < 10) {
-      setStatus("Use a password with at least 10 characters.", true);
-      return;
-    }
-    if (mode === "signup" && !displayName) {
-      setStatus("Enter your full name.", true);
-      return;
-    }
-    if (mode === "signup" && !document.getElementById("termsAccepted").checked) {
-      setStatus("Please agree to the Terms and acknowledge the Privacy Notice to continue.", true);
-      return;
-    }
-
-    submit.disabled = true;
-    submit.textContent = mode === "signup" ? "Creating account…" : "Signing in…";
+    event.preventDefault(); setStatus("");
     try {
-      if (mode === "signup") {
-        const { data, error } = await client.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { display_name: displayName },
-            emailRedirectTo: new URL("/auth.html?confirmed=1", location.origin).href
-          }
-        });
-        if (error) throw error;
-        if (!data.session) {
-          setStatus("If this is a new account, check your inbox for the confirmation email. If you already have an account, sign in or use Forgot password.");
-          form.reset();
-          return;
-        }
-        setStatus("Account created. Opening WORLDSERVA Domains…");
-        location.replace("/account.html");
-        return;
-      }
-
-      const { data, error } = await client.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      if (!data.session) throw new Error("Sign-in could not be completed. Confirm your email address and try again.");
-
-      const { data: verified, error: verifyError } = await client.auth.getUser();
-      if (verifyError || !verified.user) throw new Error("We could not verify your account session. Please sign in again.");
-
-      setStatus("Signed in successfully. Opening WORLDSERVA Domains…");
-      location.replace("/account.html");
+      if (!codeSent) await sendCode();
+      else await verifyCode();
     } catch (error) {
-      setStatus(error?.message || "Unable to complete account access. Please try again.", true);
-    } finally {
-      submit.disabled = false;
-      submit.textContent = mode === "signup" ? "Create account" : "Sign in";
+      setStatus(error?.message || "Unable to complete email verification. Please try again.", true);
+      submit.disabled = false; submit.textContent = codeSent ? "Verify OTP" : "Send OTP";
     }
+  });
+
+  resend.addEventListener("click", async () => {
+    if (!codeSent || Date.now() < expiresAt) return;
+    resetCode(); otpInput.disabled = false; resend.disabled = true;
+    try { await sendCode(); }
+    catch (error) { setStatus(error?.message || "Unable to resend the code. Please try again.", true); submit.disabled = false; submit.textContent = "Send OTP"; }
   });
 
   client.auth.getSession().then(async ({ data, error }) => {
