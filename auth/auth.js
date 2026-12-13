@@ -1,89 +1,130 @@
 (() => {
-  const config = window.HIKEYFX_SUPABASE_CONFIG || {};
+  "use strict";
+  const config = window.WORLDSERVA_AUTH_CONFIG || {};
   const status = document.getElementById("status");
   const form = document.getElementById("authForm");
   const submit = document.getElementById("submitButton");
   const loginTab = document.getElementById("loginTab");
   const signupTab = document.getElementById("signupTab");
   const nameField = document.getElementById("nameField");
+  const termsField = document.getElementById("termsField");
   const passwordInput = document.getElementById("password");
   const passwordToggle = document.getElementById("passwordToggle");
   const heading = document.getElementById("heading");
   const intro = document.getElementById("intro");
   let mode = "login";
   let client;
-  const setStatus = message => { status.textContent = message; };
+
+  const setStatus = (message, isError = false) => {
+    status.textContent = message;
+    status.classList.toggle("error", isError);
+  };
   const setMode = next => {
     mode = next;
     const signup = mode === "signup";
-    loginTab.classList.toggle("active", !signup);
-    signupTab.classList.toggle("active", signup);
+    loginTab.setAttribute("aria-selected", String(!signup));
+    signupTab.setAttribute("aria-selected", String(signup));
     nameField.hidden = !signup;
+    termsField.hidden = !signup;
     document.getElementById("displayName").required = signup;
+    document.getElementById("termsAccepted").required = signup;
     passwordInput.autocomplete = signup ? "new-password" : "current-password";
     heading.textContent = signup ? "Create your account" : "Welcome back";
-    intro.textContent = signup ? "Create your WORLDSERVA account." : "Sign in to your WORLDSERVA workspace.";
+    intro.textContent = signup
+      ? "Create your WORLDSERVA Domains account."
+      : "Sign in to your WORLDSERVA account.";
     submit.textContent = signup ? "Create account" : "Sign in";
     setStatus("");
   };
-  if (!window.supabase || !config.url || !config.publishableKey ||
-      config.url.includes("YOUR-PROJECT-REF") || config.publishableKey.includes("YOUR_SUPABASE")) {
-    setStatus("Account setup is incomplete. Contact WORLDSERVA support.");
+
+  if (!window.supabase || !config.url || !config.publishableKey) {
+    setStatus("Account access is temporarily unavailable. Please try again later.", true);
     submit.disabled = true;
     return;
   }
+
   client = window.supabase.createClient(config.url, config.publishableKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
+
   passwordToggle.addEventListener("click", () => {
     const reveal = passwordInput.type === "password";
     passwordInput.type = reveal ? "text" : "password";
+    passwordToggle.textContent = reveal ? "HIDE" : "SHOW";
     passwordToggle.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
     passwordToggle.setAttribute("aria-pressed", String(reveal));
   });
-  if (new URLSearchParams(window.location.search).get("mode") === "signup") setMode("signup");
   loginTab.addEventListener("click", () => setMode("login"));
   signupTab.addEventListener("click", () => setMode("signup"));
+  if (new URLSearchParams(location.search).get("mode") === "signup") setMode("signup");
+
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    submit.disabled = true;
-    setStatus("Please wait…");
-    const email = document.getElementById("email").value.trim();
+    setStatus("");
+    const email = document.getElementById("email").value.trim().toLowerCase();
     const password = passwordInput.value;
     const displayName = document.getElementById("displayName").value.trim();
+
+    if (!email || !password) {
+      setStatus("Enter your email address and password.", true);
+      return;
+    }
+    if (password.length < 10) {
+      setStatus("Use a password with at least 10 characters.", true);
+      return;
+    }
+    if (mode === "signup" && !displayName) {
+      setStatus("Enter your full name.", true);
+      return;
+    }
+    if (mode === "signup" && !document.getElementById("termsAccepted").checked) {
+      setStatus("Please agree to the Terms and acknowledge the Privacy Notice to continue.", true);
+      return;
+    }
+
+    submit.disabled = true;
+    submit.textContent = mode === "signup" ? "Creating account…" : "Signing in…";
     try {
       if (mode === "signup") {
         const { data, error } = await client.auth.signUp({
-          email, password,
-          options: { data: { display_name: displayName }, emailRedirectTo: new URL("../portal/", window.location.href).href }
+          email,
+          password,
+          options: {
+            data: { display_name: displayName },
+            emailRedirectTo: new URL("/auth.html?confirmed=1", location.origin).href
+          }
         });
         if (error) throw error;
         if (!data.session) {
-          setStatus("Registration received. Check your email to confirm your address, then sign in.");
+          setStatus("Account request received. Check your inbox for the confirmation email. Confirm your address before signing in.");
+          form.reset();
           return;
         }
-      } else {
-        const { error } = await client.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-      }
-      const { data: sessionData } = await client.auth.getSession();
-      if (!sessionData.session) {
-        setStatus("Sign-in is not complete yet. Check your email confirmation if requested.");
+        setStatus("Account created. Opening WORLDSERVA Domains…");
+        location.replace("/");
         return;
       }
-      const { error: profileError } = await client.rpc("worldserva_bootstrap_member");
-      if (profileError) throw profileError;
-      window.location.assign("../portal/");
+
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      if (!data.session) throw new Error("Sign-in could not be completed. Confirm your email address and try again.");
+
+      const { data: verified, error: verifyError } = await client.auth.getUser();
+      if (verifyError || !verified.user) throw new Error("We could not verify your account session. Please sign in again.");
+
+      setStatus("Signed in successfully. Opening WORLDSERVA Domains…");
+      location.replace("/");
     } catch (error) {
-      setStatus(error?.message || "Unable to complete account access. Please try again.");
+      setStatus(error?.message || "Unable to complete account access. Please try again.", true);
     } finally {
       submit.disabled = false;
+      submit.textContent = mode === "signup" ? "Create account" : "Sign in";
     }
   });
+
   client.auth.getSession().then(async ({ data, error }) => {
     if (error || !data.session) return;
-    const { error: profileError } = await client.rpc("worldserva_bootstrap_member");
-    if (!profileError) window.location.assign("../portal/");
-    else setStatus("Your account is signed in, but profile setup needs attention: " + profileError.message);
+    const { data: verified, error: verifyError } = await client.auth.getUser();
+    if (!verifyError && verified.user) location.replace("/");
   });
 })();
