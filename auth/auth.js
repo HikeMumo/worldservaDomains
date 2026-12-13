@@ -50,7 +50,8 @@
   passwordToggle.addEventListener("click", () => {
     const reveal = passwordInput.type === "password";
     passwordInput.type = reveal ? "text" : "password";
-    passwordToggle.textContent = reveal ? "HIDE" : "SHOW";
+    document.getElementById("eyeOpen").hidden = reveal;
+    document.getElementById("eyeClosed").hidden = !reveal;
     passwordToggle.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
     passwordToggle.setAttribute("aria-pressed", String(reveal));
   });
