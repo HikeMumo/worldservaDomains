@@ -25,7 +25,7 @@ label{display:block;margin:14px 0 7px;color:#ded8cc;font-size:13px}input[type=em
 <body>
 <main class="shell">
 <a class="brand" href="/" aria-label="WORLDSERVA Domains home"><img src="/worldserva-logo.svg" alt=""><span><strong>WORLDSERVA</strong><small>DOMAINS</small></span></a>
-<nav class="nav" aria-label="Page navigation"><a href="#about">About</a><a href="#account">Sign in / Create account</a><a href="#terms">Terms</a><a href="#privacy">Privacy</a></nav>
+<nav class="nav" aria-label="Page navigation"><a href="/about.html">About</a><a href="#account">Sign in / Create account</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a></nav>
 <section class="auth-layout" id="account">
 <div class="intro-block">
 <p class="eyebrow">Your digital identity starts here</p>
@@ -41,44 +41,15 @@ label{display:block;margin:14px 0 7px;color:#ded8cc;font-size:13px}input[type=em
 <div id="nameField" hidden><label for="displayName">Full name</label><input id="displayName" name="displayName" type="text" autocomplete="name" maxlength="80"></div>
 <label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com">
 <label for="password">Password</label><div class="password"><input id="password" name="password" type="password" autocomplete="current-password" required minlength="10" maxlength="128" placeholder="At least 10 characters"><button class="toggle" id="passwordToggle" type="button" aria-label="Show password" aria-pressed="false">SHOW</button></div>
-<div id="termsField" class="checkrow" hidden><input id="termsAccepted" type="checkbox"><label for="termsAccepted">I agree to the <a href="#terms">Terms</a> and acknowledge the <a href="#privacy">Privacy Notice</a>.</label></div>
+<div id="termsField" class="checkrow" hidden><input id="termsAccepted" type="checkbox"><label for="termsAccepted">I agree to the <a href="/terms.html">Terms</a> and acknowledge the <a href="/privacy.html">Privacy Notice</a>.</label></div>
 <button class="submit" id="submitButton" type="submit">Sign in</button>
 </form>
 <div class="status" id="status" role="status" aria-live="polite"></div>
-<p class="smallprint">Authentication is handled by Supabase. New accounts may need to confirm their email before signing in. See the Privacy section below for information about account data.</p>
+<p class="smallprint">Authentication is handled by Supabase. New accounts may need to confirm their email before signing in. Read our <a href="/privacy.html">Privacy Notice</a> to learn how account data is handled.</p>
 <div class="secure">Email-based account authentication</div>
 </section>
 </section>
-<section class="info-section" id="about"><p class="eyebrow">About WORLDSERVA</p><h2>About</h2>
-<p>WORLDSERVA Domains is an online domain-service project intended to make it easier for people and organisations to establish a recognisable address on the internet. The service is being prepared for domain discovery, registration and ongoing domain management.</p>
-<p>Domain registration depends on the availability of the name and extension, the rules of the relevant registry, and the availability of an authorised registrar. A search result does not reserve a domain. A domain is registered only after the registrar confirms the order and registration.</p>
-<p>Some domain services may be introduced in stages. Until live registrar connectivity is enabled, this website does not promise that a domain can be purchased or registered through it.</p>
-</section>
-<section class="info-section" id="terms"><p class="eyebrow">Service conditions</p><h2>Terms of Use</h2><p class="updated">Last updated: 13 December 2026</p>
-<p>These terms explain the basic conditions for accessing the WORLDSERVA Domains website. By using the website or creating an account, you agree to these terms. If you do not agree, do not use the account features.</p>
-<h3>1. The service</h3><p>WORLDSERVA Domains provides website information and account features for a domain-service platform under development. Features may be added, changed, paused or withdrawn as the service develops. We will identify when domain registration or another feature is actually available.</p>
-<h3>2. Accounts and security</h3><p>You must provide an email address you control and keep your sign-in credentials confidential. You are responsible for activity carried out through your account. Notify the service operator if you believe your account has been accessed without permission. We may restrict access where needed to protect users, the website or the service.</p>
-<h3>3. Domain names and third-party registries</h3><p>Domain names are subject to availability, registry policies, registrar terms and applicable dispute procedures. Registration is not guaranteed until confirmed by the authorised registrar. Renewal dates, fees, transfer rules and refund conditions may vary by domain extension and registrar; the applicable terms and price must be presented before an order is placed.</p>
-<h3>4. Acceptable use</h3><p>You must not use the website to break the law, infringe another person's rights, interfere with the service, attempt unauthorised access, distribute malicious code, or submit false or misleading information.</p>
-<h3>5. Intellectual property</h3><p>Website text, branding, design and other materials are owned by or licensed to their respective rights holders. You may not copy or commercially exploit them without permission, except where the law allows.</p>
-<h3>6. Availability and disclaimers</h3><p>The website is provided on an evolving, as-available basis. We aim to keep information accurate but do not guarantee uninterrupted access, error-free operation or the availability of a particular domain name. Nothing on this page guarantees that a domain order has been accepted.</p>
-<h3>7. Changes and termination</h3><p>We may update these terms as the service changes. The updated date will be shown here. We may suspend access for security, maintenance, suspected misuse or legal reasons.</p>
-<h3>8. Applicable law</h3><p>Your use of the service is subject to applicable laws. Any specific governing-law or dispute-resolution terms will be provided before paid domain services are offered.</p>
-<h3>9. Contact</h3><p>For questions about these terms, use the contact channel published on the official WORLDSERVA Domains website when available. Do not send passwords or other authentication secrets in a support request.</p>
-</section>
-<section class="info-section" id="privacy"><p class="eyebrow">Your information</p><h2>Privacy Notice</h2><p class="updated">Last updated: 13 December 2026</p>
-<p>This notice explains the information handled by the WORLDSERVA Domains website and its account sign-in feature. It is intended to describe the current account flow, not services that have not yet launched.</p>
-<h3>1. Information collected</h3><p>When you create an account, the sign-up form collects your name and email address and sends your password directly to Supabase Authentication for account creation. When you sign in, your email and password are submitted to Supabase for verification. The website may also receive authentication tokens and session information needed to keep you signed in.</p>
-<h3>2. How information is used</h3><p>Account information is used to create and manage your account, verify your email where required, authenticate sign-in, maintain your session, protect the service and respond to account-related requests.</p>
-<h3>3. Authentication provider</h3><p>Account authentication is provided by Supabase. Information submitted for authentication is processed by Supabase under its own privacy and security terms. Review the <a href="https://supabase.com/privacy" target="_blank" rel="noopener noreferrer">Supabase Privacy Policy</a> for details about its processing.</p>
-<h3>4. Sharing and disclosure</h3><p>We do not describe or promise integrations that have not been activated. Information may be processed by the authentication provider and disclosed where required by law or where necessary to protect the service and its users.</p>
-<h3>5. Cookies and local storage</h3><p>The authentication client may use browser storage and related technologies to maintain your signed-in session. Clearing browser storage or signing out may end your session. Your browser's privacy settings can affect these features.</p>
-<h3>6. Retention and security</h3><p>Account information is retained for as long as needed to operate the account and meet applicable obligations. Reasonable technical and organisational measures are used to protect information, but no online service can guarantee absolute security. Never share your password or verification link.</p>
-<h3>7. Your choices</h3><p>You can choose not to create an account. You may sign out and may request help with account-related privacy questions through the official contact channel when published. Applicable privacy laws may give you rights to access, correct or request deletion of personal information.</p>
-<h3>8. Children's privacy</h3><p>This account service is not intended for children who are not legally able to consent to online services in their jurisdiction.</p>
-<h3>9. Changes and contact</h3><p>This notice may be updated as features and providers change. The latest version will be published on this page. For privacy questions, use the official WORLDSERVA Domains contact channel when available.</p>
-</section>
-<footer class="footer">© 2026 WORLDSERVA Domains. <a href="#about">About</a> · <a href="#terms">Terms</a> · <a href="#privacy">Privacy</a> · <a href="#account">Account access</a></footer>
+<footer class="footer">© 2026 WORLDSERVA Domains. <a href="/about.html">About</a> · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> · <a href="#account">Account access</a></footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/auth/config.js"></script>
