@@ -39,13 +39,13 @@ label{display:block;margin:14px 0 7px;color:#ded8cc;font-size:13px}input[type=em
 <form id="authForm" novalidate>
 <div id="nameField" hidden><label for="displayName">Full name</label><input id="displayName" name="displayName" type="text" autocomplete="name" maxlength="80"></div>
 <label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com">
-<label for="password">Password</label><div class="password"><input id="password" name="password" type="password" autocomplete="current-password" required minlength="10" maxlength="128" placeholder="At least 10 characters"><button class="toggle" id="passwordToggle" type="button" aria-label="Show password" aria-pressed="false"><svg id="eyeOpen" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg id="eyeClosed" viewBox="0 0 24 24" aria-hidden="true" focusable="false" hidden><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15.8 15.8 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/></svg></button></div>
+<<div id="otpField" hidden><label for="otp">Six-digit email code</label><input id="otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="Enter your 6-digit code"></div>
 <div id="termsField" class="checkrow" hidden><input id="termsAccepted" type="checkbox"><label for="termsAccepted">I agree to the <a href="/terms.html">Terms</a> and acknowledge the <a href="/privacy.html">Privacy Notice</a>.</label></div>
-<button class="submit" id="submitButton" type="submit">Sign in</button>
-<p id="forgotRow" style="margin:13px 0 0;text-align:right;font-size:12px"><a href="#" id="forgotPassword">Forgot password?</a></p>
+<button class="submit" id="submitButton" type="submit">Send OTP</button>
+<p id="resendRow" hidden style="margin:13px 0 0;text-align:center;font-size:12px"><span id="countdown">Code expires in 02:00</span> · <button type="button" id="resendOtp" style="border:0;background:none;color:var(--gold);font:inherit;text-decoration:underline" disabled>Resend code</button></p>
 </form>
 <div class="status" id="status" role="status" aria-live="polite"></div>
-<p class="smallprint">Authentication is handled by Supabase. New accounts may need to confirm their email before signing in. Read our <a href="/privacy.html">Privacy Notice</a> to learn how account data is handled.</p>
+<p class="smallprint">Sign in securely with a one-time code sent to your email. Your code expires after two minutes. Never share your code with anyone.</p>
 <div class="secure">Email-based account authentication</div>
 </section>
 </section>
