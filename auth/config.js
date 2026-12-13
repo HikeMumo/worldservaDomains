@@ -1,7 +1,6 @@
-// Public browser configuration only.
-// The publishable key is designed for client use when RLS is correctly configured.
-// NEVER put a Supabase secret/service_role key in this file.
-window.HIKEYFX_SUPABASE_CONFIG = {
-  url: "https://sbsdjncpozgbqzutzxkw.supabase.co",
-  publishableKey: "sb_publishable_yc7MIAuDjXwgayKkPoZ50w_qJgyA5RE"
+// Public Supabase project configuration.
+// This publishable key is intended for browser use. Never put a secret/service_role key here.
+window.WORLDSERVA_AUTH_CONFIG = {
+  url: "https://siayrkhynyizzpklrlul.supabase.co",
+  publishableKey: "sb_publishable_ZMuLiZQyr2MaApOznLt6yA_cRksYKsG"
 };
