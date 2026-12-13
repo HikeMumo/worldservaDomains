@@ -5,6 +5,8 @@
   const status = $("status"), form = $("authForm"), submit = $("submitButton");
   const loginTab = $("loginTab"), signupTab = $("signupTab");
   const nameField = $("nameField"), termsField = $("termsField");
+  const confirmPasswordField = $("confirmPasswordField");
+  const passwordField = $("passwordField");
   const otpField = $("otpField"), otpInput = $("otp");
   const resendRow = $("resendRow"), countdown = $("countdown"), resend = $("resendOtp");
   const heading = $("authHeading"), intro = $("intro");
@@ -19,8 +21,7 @@
     stopTimer(); codeSent = false; expiresAt = 0;
     otpField.hidden = true; resendRow.hidden = true; resend.hidden = true;
     otpInput.required = false; otpInput.value = ""; otpInput.disabled = false;
-    $("email").readOnly = false;
-    resend.disabled = true;
+    $("email").readOnly = false; resend.disabled = true;
   };
   const updateCountdown = () => {
     const remaining = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
@@ -28,146 +29,153 @@
     const ss = String(remaining % 60).padStart(2, "0");
     countdown.textContent = remaining ? "Your OTP expires in " + mm + ":" + ss : "Your OTP has expired.";
     if (!remaining) {
-      stopTimer();
-      resend.hidden = false;
-      resend.disabled = false;
-      otpInput.disabled = true;
-      submit.disabled = true;
+      stopTimer(); resend.hidden = false; resend.disabled = false;
+      otpInput.disabled = true; submit.disabled = true;
       setStatus("Your OTP has expired. Select Resend OTP to receive a new code.", true);
     }
   };
   const startTimer = () => {
-    stopTimer();
-    expiresAt = Date.now() + 120000;
-    resend.disabled = true;
-    resend.hidden = true;
-    otpInput.disabled = false;
-    submit.disabled = false;
-    updateCountdown();
+    stopTimer(); expiresAt = Date.now() + 120000;
+    resend.disabled = true; resend.hidden = true; otpInput.disabled = false;
+    submit.disabled = false; updateCountdown();
     timer = setInterval(updateCountdown, 250);
   };
   const setMode = next => {
-    mode = next;
-    resetCode();
-    form.reset();
+    mode = next; resetCode(); form.reset();
     const signup = mode === "signup";
     loginTab.setAttribute("aria-selected", String(!signup));
     signupTab.setAttribute("aria-selected", String(signup));
-    nameField.hidden = !signup;
-    termsField.hidden = !signup;
+    nameField.hidden = !signup; termsField.hidden = !signup;
+    confirmPasswordField.hidden = !signup;
     $("displayName").required = signup;
     $("termsAccepted").required = signup;
+    $("password").autocomplete = signup ? "new-password" : "current-password";
+    $("confirmPassword").required = signup;
     heading.textContent = signup ? "Create your account" : "Welcome back";
     intro.textContent = signup
-      ? "Enter your name and email. We will send a one-time verification code to that email."
-      : "Enter your email and we will send a one-time sign-in code.";
-    submit.textContent = signup ? "Create Account" : "Send OTP";
+      ? "Enter your details and create a password. We will then email you an OTP to verify your account."
+      : "Sign in using your email address and password.";
+    submit.textContent = signup ? "Create Account" : "Sign In";
     setStatus("");
   };
 
   if (!window.supabase || !config.url || !config.publishableKey) {
     setStatus("Account access is temporarily unavailable. Please try again later.", true);
-    submit.disabled = true;
-    return;
+    submit.disabled = true; return;
   }
   client = window.supabase.createClient(config.url, config.publishableKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
+
+  document.querySelectorAll("[data-toggle]").forEach(button => {
+    button.addEventListener("click", () => {
+      const input = $(button.dataset.toggle);
+      const reveal = input.type === "password";
+      input.type = reveal ? "text" : "password";
+      button.setAttribute("aria-pressed", String(reveal));
+      button.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+      button.innerHTML = reveal
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0112 5c6.4 0 10 7 10 7a17 17 0 01-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1 0 2-.2 2.9-.5"/></svg>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    });
   });
 
   loginTab.addEventListener("click", () => setMode("login"));
   signupTab.addEventListener("click", () => setMode("signup"));
   if (new URLSearchParams(location.search).get("mode") === "signup") setMode("signup");
 
-  const sendCode = async () => {
+  const sendSignupOtp = async () => {
     const email = $("email").value.trim().toLowerCase();
+    const name = $("displayName").value.trim();
+    const password = $("password").value;
+    const confirmation = $("confirmPassword").value;
     if (!email || !$("email").checkValidity()) throw new Error("Enter a valid email address.");
-    if (mode === "signup") {
-      if (!$("displayName").value.trim()) throw new Error("Enter your full name.");
-      if (!$("termsAccepted").checked) throw new Error("Please agree to the Terms and acknowledge the Privacy Notice.");
-    }
+    if (!name) throw new Error("Enter your full name.");
+    if (password.length < 8) throw new Error("Your password must be at least 8 characters.");
+    if (password !== confirmation) throw new Error("The passwords do not match.");
+    if (!$("termsAccepted").checked) throw new Error("Please agree to the Terms and acknowledge the Privacy Notice.");
 
-    submit.disabled = true;
-    submit.textContent = mode === "signup" ? "Creating account…" : "Sending OTP…";
-    setStatus("Sending your one-time code to " + email + "…");
-
-    const options = mode === "signup"
-      ? { shouldCreateUser: true, data: { display_name: $("displayName").value.trim() } }
-      : { shouldCreateUser: false };
-    const { error } = await client.auth.signInWithOtp({ email, options });
+    submit.disabled = true; submit.textContent = "Creating account…";
+    setStatus("Creating your account and sending an OTP to " + email + "…");
+    const { data, error } = await client.auth.signUp({
+      email, password,
+      options: { data: { display_name: name } }
+    });
     if (error) throw error;
-
-    codeSent = true;
-    $("email").readOnly = true;
-    otpField.hidden = false;
-    resendRow.hidden = false;
-    resend.hidden = true;
-    otpInput.required = true;
-    otpInput.focus();
-    startTimer();
-    submit.textContent = "Verify OTP";
-    setStatus("An OTP has been sent to " + email + ". Enter the code within the 2-minute countdown.");
+    if (data.session) {
+      await client.auth.signOut();
+    }
+    codeSent = true; $("email").readOnly = true;
+    otpField.hidden = false; resendRow.hidden = false; resend.hidden = true;
+    otpInput.required = true; otpInput.focus();
+    startTimer(); submit.textContent = "Verify OTP";
+    setStatus("An OTP has been sent to " + email + ". Enter it within the 2-minute countdown.");
   };
 
-  const verifyCode = async () => {
-    if (Date.now() >= expiresAt) {
-      otpInput.disabled = true;
-      submit.disabled = true;
-      resend.hidden = false;
-      resend.disabled = false;
-      throw new Error("Your OTP has expired. Select Resend OTP to receive a new code.");
-    }
-    const token = otpInput.value.trim();
-    if (!/^\d{6}$/.test(token)) throw new Error("Enter the six-digit OTP sent to your email.");
-
-    submit.disabled = true;
-    submit.textContent = "Verifying…";
-    setStatus("Verifying your email code…");
+  const signIn = async () => {
     const email = $("email").value.trim().toLowerCase();
-    const { data, error } = await client.auth.verifyOtp({ email, token, type: "email" });
+    const password = $("password").value;
+    if (!email || !$("email").checkValidity()) throw new Error("Enter a valid email address.");
+    if (!password) throw new Error("Enter your password.");
+    submit.disabled = true; submit.textContent = "Signing in…";
+    setStatus("Signing in securely…");
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
     if (error) throw error;
-    if (!data.session) throw new Error("Verification did not complete. Please request another OTP.");
-
-    if (mode === "signup") {
-      stopTimer();
-      const { error: signOutError } = await client.auth.signOut();
-      if (signOutError) throw signOutError;
-
-      setMode("login");
-      $("email").value = email;
-      setStatus("Account has been created. Your email is verified. You can now sign in.");
-      submit.textContent = "Send OTP";
-      return;
-    }
-
+    if (!data.user || !data.session) throw new Error("Sign-in could not be completed. Please try again.");
     const { data: verified, error: verifyError } = await client.auth.getUser();
-    if (verifyError || !verified.user) throw new Error("We could not verify your account session. Please try again.");
-    stopTimer();
+    if (verifyError || !verified.user) throw new Error("We could not verify your account session.");
     setStatus("Signed in successfully. Opening WORLDSERVA Domains…");
     location.replace("/account.html");
   };
 
+  const verifySignupOtp = async () => {
+    if (Date.now() >= expiresAt) {
+      otpInput.disabled = true; submit.disabled = true; resend.hidden = false; resend.disabled = false;
+      throw new Error("Your OTP has expired. Select Resend OTP to receive a new code.");
+    }
+    const token = otpInput.value.trim();
+    if (!/^\d{6}$/.test(token)) throw new Error("Enter the six-digit OTP sent to your email.");
+    submit.disabled = true; submit.textContent = "Verifying…";
+    setStatus("Verifying your email code…");
+    const email = $("email").value.trim().toLowerCase();
+    const { data, error } = await client.auth.verifyOtp({ email, token, type: "signup" });
+    if (error) throw error;
+    if (!data.user) throw new Error("We could not confirm your account. Please request a new OTP.");
+    await client.auth.signOut();
+    stopTimer();
+    setMode("login");
+    $("email").value = email;
+    setStatus("Account has been created successfully. You can now sign in with your email and password.");
+    submit.textContent = "Sign In";
+  };
+
   form.addEventListener("submit", async event => {
-    event.preventDefault();
-    setStatus("");
+    event.preventDefault(); setStatus("");
     try {
-      if (!codeSent) await sendCode();
-      else await verifyCode();
+      if (mode === "login") await signIn();
+      else if (!codeSent) await sendSignupOtp();
+      else await verifySignupOtp();
     } catch (error) {
-      setStatus(error?.message || "Unable to complete email verification. Please try again.", true);
+      setStatus(error?.message || "Unable to complete this action. Please try again.", true);
       submit.disabled = false;
-      submit.textContent = codeSent ? "Verify OTP" : (mode === "signup" ? "Create Account" : "Send OTP");
+      submit.textContent = mode === "login" ? "Sign In" : (codeSent ? "Verify OTP" : "Create Account");
     }
   });
 
   resend.addEventListener("click", async () => {
     if (!codeSent || Date.now() < expiresAt) return;
-    resetCode();
+    resend.disabled = true; submit.disabled = true;
+    setStatus("Sending a new OTP…");
     try {
-      await sendCode();
+      const email = $("email").value.trim().toLowerCase();
+      const { error } = await client.auth.resend({ type: "signup", email });
+      if (error) throw error;
+      otpInput.value = ""; otpInput.disabled = false;
+      startTimer(); submit.textContent = "Verify OTP";
+      setStatus("A new OTP has been sent to " + email + ".");
     } catch (error) {
+      resend.disabled = false; submit.disabled = false;
       setStatus(error?.message || "Unable to resend the OTP. Please try again.", true);
-      submit.disabled = false;
-      submit.textContent = mode === "signup" ? "Create Account" : "Send OTP";
     }
   });
 
