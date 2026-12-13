@@ -10,7 +10,7 @@
   const termsField = document.getElementById("termsField");
   const passwordInput = document.getElementById("password");
   const passwordToggle = document.getElementById("passwordToggle");
-  const heading = document.getElementById("heading");
+  const heading = document.getElementById("authHeading");
   const intro = document.getElementById("intro");
   let mode = "login";
   let client;
@@ -102,7 +102,7 @@
           return;
         }
         setStatus("Account created. Opening WORLDSERVA Domains…");
-        location.replace("/");
+        location.replace("/account.html");
         return;
       }
 
@@ -114,7 +114,7 @@
       if (verifyError || !verified.user) throw new Error("We could not verify your account session. Please sign in again.");
 
       setStatus("Signed in successfully. Opening WORLDSERVA Domains…");
-      location.replace("/");
+      location.replace("/account.html");
     } catch (error) {
       setStatus(error?.message || "Unable to complete account access. Please try again.", true);
     } finally {
@@ -126,6 +126,6 @@
   client.auth.getSession().then(async ({ data, error }) => {
     if (error || !data.session) return;
     const { data: verified, error: verifyError } = await client.auth.getUser();
-    if (!verifyError && verified.user) location.replace("/");
+    if (!verifyError && verified.user) location.replace("/account.html");
   });
 })();
