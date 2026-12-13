@@ -10,6 +10,8 @@
   const termsField = document.getElementById("termsField");
   const passwordInput = document.getElementById("password");
   const passwordToggle = document.getElementById("passwordToggle");
+  const forgotRow = document.getElementById("forgotRow");
+  const forgotPassword = document.getElementById("forgotPassword");
   const heading = document.getElementById("authHeading");
   const intro = document.getElementById("intro");
   let mode = "login";
@@ -26,6 +28,7 @@
     signupTab.setAttribute("aria-selected", String(signup));
     nameField.hidden = !signup;
     termsField.hidden = !signup;
+    forgotRow.hidden = signup;
     document.getElementById("displayName").required = signup;
     document.getElementById("termsAccepted").required = signup;
     passwordInput.autocomplete = signup ? "new-password" : "current-password";
@@ -54,6 +57,25 @@
     document.getElementById("eyeClosed").hidden = !reveal;
     passwordToggle.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
     passwordToggle.setAttribute("aria-pressed", String(reveal));
+  });
+  forgotPassword.addEventListener("click", async event => {
+    event.preventDefault();
+    const email = document.getElementById("email").value.trim().toLowerCase();
+    if (!email) {
+      setStatus("Enter your email address first, then choose Forgot password.", true);
+      document.getElementById("email").focus();
+      return;
+    }
+    setStatus("Sending password recovery instructions…");
+    try {
+      const { error } = await client.auth.resetPasswordForEmail(email, {
+        redirectTo: new URL("/auth.html?reset=1", location.origin).href
+      });
+      if (error) throw error;
+      setStatus("If an account uses that email address, password recovery instructions will be sent. Check your inbox.");
+    } catch (error) {
+      setStatus(error?.message || "Unable to send recovery instructions. Please try again.", true);
+    }
   });
   loginTab.addEventListener("click", () => setMode("login"));
   signupTab.addEventListener("click", () => setMode("signup"));
@@ -97,7 +119,7 @@
         });
         if (error) throw error;
         if (!data.session) {
-          setStatus("Account request received. Check your inbox for the confirmation email. Confirm your address before signing in.");
+          setStatus("If this is a new account, check your inbox for the confirmation email. If you already have an account, sign in or use Forgot password.");
           form.reset();
           return;
         }
