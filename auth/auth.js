@@ -10,7 +10,7 @@
   const otpField = $("otpField"), otpInput = $("otp");
   const resendRow = $("resendRow"), countdown = $("countdown"), resend = $("resendOtp");
   const heading = $("authHeading"), intro = $("intro");
-  let mode = "login", client, codeSent = false, expiresAt = 0, timer = null, resetStep = "email", resetEmail = "";
+  let mode = "login", client, codeSent = false, suppressAutoRedirect = false, expiresAt = 0, timer = null, resetStep = "email", resetEmail = "";
 
   const setStatus = (message, isError = false) => {
     status.textContent = message;
@@ -113,7 +113,7 @@
     const digits = otpInput.value.replace(/\D/g, "").slice(0, 8);
     if (otpInput.value !== digits) otpInput.value = digits;
     try {
-      if (digits.length === 6) sessionStorage.setItem(OTP_SESSION_KEY, digits);
+      if (digits.length === 8) sessionStorage.setItem(OTP_SESSION_KEY, digits);
       else sessionStorage.removeItem(OTP_SESSION_KEY);
     } catch (_) {}
   });
