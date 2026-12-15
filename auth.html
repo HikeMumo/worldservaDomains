@@ -187,6 +187,11 @@ body{display:block!important;min-height:100dvh;padding:28px 18px!important}
 #authForm>label.password>.toggle{color:#D6C29A!important}
 @media(max-width:720px){#forgotRow{order:5!important;align-self:flex-end!important}#status{order:6!important}}
 
+
+/* Make the OTP placeholder readable on narrow Android screens despite the spaced code styling. */
+#otpField input::placeholder{color:#D6C29A!important;opacity:1!important;letter-spacing:1px!important;font-size:13px!important;font-weight:normal!important;text-align:center!important}
+#otpField input{font-size:22px!important;letter-spacing:7px!important;text-align:center!important}
+@media(max-width:420px){#otpField input::placeholder{font-size:12px!important;letter-spacing:.4px!important}}
 </style>
 </head>
 
