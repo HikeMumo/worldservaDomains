@@ -130,6 +130,9 @@
       setMode("signup");
       codeSent = true;
       expiresAt = Number(pending.expiresAt);
+      // setMode() clears the pending record; restore it so a later tab reload
+      // can recover the OTP screen too.
+      sessionStorage.setItem("wsDomainsPendingOtp", JSON.stringify({ email: pending.email, expiresAt }));
       $("email").value = pending.email;
       $("email").readOnly = true;
       otpField.hidden = false;
