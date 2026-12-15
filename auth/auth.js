@@ -35,8 +35,8 @@
       setStatus("Your OTP has expired. Select Resend OTP to receive a new code.", true);
     }
   };
-  const startTimer = () => {
-    stopTimer(); expiresAt = Date.now() + 120000;
+  const startTimer = (savedExpiry = 0) => {
+    stopTimer(); expiresAt = savedExpiry > Date.now() ? savedExpiry : Date.now() + 120000;
     resend.disabled = true; resend.hidden = true; otpInput.disabled = false;
     submit.disabled = false; updateCountdown();
     timer = setInterval(updateCountdown, 250);
@@ -137,7 +137,7 @@
       resend.hidden = true;
       otpInput.required = true;
       submit.textContent = "Verify OTP";
-      startTimer();
+      startTimer(expiresAt);
       setStatus("Your verification code was sent to " + pending.email + ". Enter it here.");
     } else if (pending) {
       sessionStorage.removeItem("wsDomainsPendingOtp");
