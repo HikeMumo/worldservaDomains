@@ -80,7 +80,7 @@
     heading.textContent = signup ? "Create your account" : reset ? "Reset your password" : "Welcome back";
     intro.textContent = signup
       ? "Enter your details and create a password. We will then email you an OTP to verify your account."
-      : reset ? (resetStep === "email" ? "Enter the email address you registered with." : resetStep === "otp" ? "Enter the six-digit code sent to your email." : "Create and confirm your new password.")
+      : reset ? (resetStep === "email" ? "Enter the email address you registered with." : resetStep === "otp" ? "Enter the eight-digit code sent to your email." : "Create and confirm your new password.")
       : "Sign in using your email address and password.";
     submit.textContent = signup ? "Create Account" : reset ? (resetStep === "email" ? "Next" : resetStep === "otp" ? "Verify" : "Finish") : "Sign In";
     setStatus("");
@@ -107,10 +107,10 @@
     });
   });
 
-  // Accept OTP autofill and clipboard paste, keeping only the six numeric digits.
+  // Accept OTP autofill and clipboard paste, keeping only the eight numeric digits.
   const OTP_SESSION_KEY = "wsDomainsOtpDraft";
   otpInput.addEventListener("input", () => {
-    const digits = otpInput.value.replace(/\D/g, "").slice(0, 6);
+    const digits = otpInput.value.replace(/\D/g, "").slice(0, 8);
     if (otpInput.value !== digits) otpInput.value = digits;
     try {
       if (digits.length === 6) sessionStorage.setItem(OTP_SESSION_KEY, digits);
@@ -119,7 +119,7 @@
   });
   otpInput.addEventListener("paste", event => {
     const pasted = (event.clipboardData || window.clipboardData)?.getData("text") || "";
-    const digits = pasted.replace(/\D/g, "").slice(0, 6);
+    const digits = pasted.replace(/\D/g, "").slice(0, 8);
     if (digits.length) {
       event.preventDefault();
       otpInput.value = digits;
@@ -163,7 +163,7 @@
       otpInput.required = true;
       try {
         const savedOtp = sessionStorage.getItem(OTP_SESSION_KEY) || "";
-        if (/^\d{6}$/.test(savedOtp)) otpInput.value = savedOtp;
+        if (/^\d{8}$/.test(savedOtp)) otpInput.value = savedOtp;
       } catch (_) {}
       submit.textContent = "Verify OTP";
       startTimer(expiresAt);
@@ -241,7 +241,7 @@
       throw new Error("Your OTP has expired. Select Resend OTP to receive a new code.");
     }
     const token = otpInput.value.trim();
-    if (!/^\d{6}$/.test(token)) throw new Error("Enter the six-digit OTP sent to your email.");
+    if (!/^\d{6}$/.test(token)) throw new Error("Enter the eight-digit OTP sent to your email.");
     submit.disabled = true; submit.textContent = "Verifying…";
     setStatus("Verifying your email code…");
     const email = $("email").value.trim().toLowerCase();
@@ -272,10 +272,10 @@
         $("email").value = email; $("email").readOnly = true;
         otpField.hidden = false; otpInput.required = true; otpInput.focus();
         submit.textContent = "Verify";
-        setStatus("An OTP has been sent to " + email + ". Enter the six-digit code.");
+        setStatus("An OTP has been sent to " + email + ". Enter the eight-digit code.");
       } else if (mode === "reset" && resetStep === "otp") {
         const token = otpInput.value.trim();
-        if (!/^\\d{6}$/.test(token)) throw new Error("Enter the six-digit OTP sent to your email.");
+        if (!/^\d{8}$/.test(token)) throw new Error("Enter the eight-digit OTP sent to your email.");
         submit.disabled = true; submit.textContent = "Verifying…";
         const { data, error } = await client.auth.verifyOtp({ email: resetEmail || $("email").value.trim().toLowerCase(), token, type: "recovery" });
         if (error) throw error;
