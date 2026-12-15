@@ -82,6 +82,9 @@
 
   loginTab.addEventListener("click", () => setMode("login"));
   signupTab.addEventListener("click", () => setMode("signup"));
+  // Initialize the form in the actual sign-in state; the static HTML fallback
+  // button text previously said "Send OTP" even though sign-in is the default.
+  setMode("login");
   if (new URLSearchParams(location.search).get("mode") === "signup") setMode("signup");
 
   const sendSignupOtp = async () => {
@@ -102,6 +105,11 @@
       options: { data: { display_name: name } }
     });
     if (error) throw error;
+    // Supabase intentionally returns a user with no identities for an already
+    // registered address. It does not send another signup OTP in that case.
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      throw new Error("An account with this email already exists. Please sign in using your password.");
+    }
     if (data.session) {
       await client.auth.signOut();
     }
