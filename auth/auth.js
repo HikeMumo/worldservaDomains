@@ -64,19 +64,23 @@
     signupTab.setAttribute("aria-selected", String(signup));
     $("tabs").hidden = reset;
     $("forgotRow").hidden = signup || reset;
-    document.querySelector("label[for=email]").hidden = reset;
-    $("email").hidden = reset; $("email").required = !reset;
+    document.querySelector("label[for=email]").hidden = false;
+    $("email").hidden = false; $("email").required = !reset || resetStep === "email";
+    $("email").readOnly = reset && resetStep !== "email";
+    otpField.hidden = !(reset && resetStep === "otp");
+    otpInput.required = reset && resetStep === "otp";
+    passwordField.hidden = reset && resetStep !== "password";
     nameField.hidden = !signup; termsField.hidden = !signup;
     confirmPasswordField.hidden = reset ? resetStep !== "password" : !signup;
     $("displayName").required = signup;
     $("termsAccepted").required = signup;
     $("password").autocomplete = signup || reset ? "new-password" : "current-password";
-    $("password").required = !reset || true;
-    $("confirmPassword").required = signup || reset;
+    $("password").required = signup || (reset && resetStep === "password");
+    $("confirmPassword").required = signup || (reset && resetStep === "password");
     heading.textContent = signup ? "Create your account" : reset ? "Reset your password" : "Welcome back";
     intro.textContent = signup
       ? "Enter your details and create a password. We will then email you an OTP to verify your account."
-      : reset ? "Choose a new password for your account."
+      : reset ? (resetStep === "email" ? "Enter the email address you registered with." : resetStep === "otp" ? "Enter the six-digit code sent to your email." : "Create and confirm your new password.")
       : "Sign in using your email address and password.";
     submit.textContent = signup ? "Create Account" : reset ? (resetStep === "email" ? "Next" : resetStep === "otp" ? "Verify" : "Finish") : "Sign In";
     setStatus("");
