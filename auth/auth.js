@@ -10,7 +10,7 @@
   const otpField = $("otpField"), otpInput = $("otp");
   const resendRow = $("resendRow"), countdown = $("countdown"), resend = $("resendOtp");
   const heading = $("authHeading"), intro = $("intro");
-  let mode = "login", client, codeSent = false, expiresAt = 0, timer = null;
+  let mode = "login", client, codeSent = false, expiresAt = 0, timer = null, resetStep = "email", resetEmail = "";
 
   const setStatus = (message, isError = false) => {
     status.textContent = message;
@@ -67,7 +67,7 @@
     document.querySelector("label[for=email]").hidden = reset;
     $("email").hidden = reset; $("email").required = !reset;
     nameField.hidden = !signup; termsField.hidden = !signup;
-    confirmPasswordField.hidden = !(signup || reset);
+    confirmPasswordField.hidden = reset ? resetStep !== "password" : !signup;
     $("displayName").required = signup;
     $("termsAccepted").required = signup;
     $("password").autocomplete = signup || reset ? "new-password" : "current-password";
@@ -78,7 +78,7 @@
       ? "Enter your details and create a password. We will then email you an OTP to verify your account."
       : reset ? "Choose a new password for your account."
       : "Sign in using your email address and password.";
-    submit.textContent = signup ? "Create Account" : reset ? "Update Password" : "Sign In";
+    submit.textContent = signup ? "Create Account" : reset ? (resetStep === "email" ? "Next" : resetStep === "otp" ? "Verify" : "Finish") : "Sign In";
     setStatus("");
   };
 
@@ -125,22 +125,20 @@
 
   loginTab.addEventListener("click", () => setMode("login"));
   signupTab.addEventListener("click", () => setMode("signup"));
-  $("forgotPassword").addEventListener("click", async event => {
+  $("forgotPassword").addEventListener("click", event => {
     event.preventDefault();
-    const email = $("email").value.trim().toLowerCase();
-    if (!email || !$("email").checkValidity()) { setStatus("Enter your email address first, then choose Forgot password.", true); $("email").focus(); return; }
-    try {
-      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/auth.html?mode=reset" });
-      if (error) throw error;
-      setStatus("If an account exists for " + email + ", a password reset link has been sent. Check your inbox and spam folder.");
-    } catch (error) { setStatus(error?.message || "Unable to request password reset. Try again later.", true); }
+    resetStep = "email"; resetEmail = "";
+    setMode("reset");
+    $("email").value = "";
+    submit.textContent = "Next";
+    $("email").focus();
   });
   // Initialize the form in the actual sign-in state; the static HTML fallback
   // button text previously said "Send OTP" even though sign-in is the default.
   setMode("login");
   const requestedMode = new URLSearchParams(location.search).get("mode");
   if (requestedMode === "signup") setMode("signup");
-  if (requestedMode === "reset") setMode("reset");
+  if (requestedMode === "reset") { resetStep = "password"; setMode("reset"); }
 
   // Keep the OTP entry screen when Android suspends/reloads this tab while
   // the user switches to their email app to copy the code. Never store passwords.
@@ -259,21 +257,46 @@
     event.preventDefault(); setStatus("");
     try {
       if (mode === "login") await signIn();
-      else if (mode === "reset") {
+      else if (mode === "reset" && resetStep === "email") {
+        const email = $("email").value.trim().toLowerCase();
+        if (!email || !$("email").checkValidity()) throw new Error("Enter a valid registered email address.");
+        submit.disabled = true; submit.textContent = "Sending OTP…";
+        setStatus("Sending a verification code to " + email + "…");
+        const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/auth.html?mode=reset" });
+        if (error) throw error;
+        resetEmail = email; resetStep = "otp"; setMode("reset");
+        $("email").value = email; $("email").readOnly = true;
+        otpField.hidden = false; otpInput.required = true; otpInput.focus();
+        submit.textContent = "Verify";
+        setStatus("An OTP has been sent to " + email + ". Enter the six-digit code.");
+      } else if (mode === "reset" && resetStep === "otp") {
+        const token = otpInput.value.trim();
+        if (!/^\\d{6}$/.test(token)) throw new Error("Enter the six-digit OTP sent to your email.");
+        submit.disabled = true; submit.textContent = "Verifying…";
+        const { data, error } = await client.auth.verifyOtp({ email: resetEmail || $("email").value.trim().toLowerCase(), token, type: "recovery" });
+        if (error) throw error;
+        if (!data.session || !data.user) throw new Error("Email verification could not be completed. Request a new OTP.");
+        resetStep = "password"; setMode("reset");
+        $("email").value = resetEmail; $("email").readOnly = true;
+        submit.textContent = "Finish";
+        setStatus("Email verified. Enter your new password and confirm it.");
+      } else if (mode === "reset" && resetStep === "password") {
         const password = $("password").value, confirmation = $("confirmPassword").value;
-        if (password.length < 8) throw new Error("Your password must be at least 8 characters.");
+        if (password.length < 8) throw new Error("Your new password must be at least 8 characters.");
         if (password !== confirmation) throw new Error("The passwords do not match.");
-        submit.disabled = true; submit.textContent = "Updating…";
+        submit.disabled = true; submit.textContent = "Finishing…";
         const { error } = await client.auth.updateUser({ password });
         if (error) throw error;
         await client.auth.signOut();
-        setMode("login"); setStatus("Your password has been reset. Sign in using your new password.");
+        resetStep = "email"; resetEmail = "";
+        setMode("login"); $("email").value = "";
+        setStatus("Password Reset Successfully! Continue with signing in.");
       } else if (!codeSent) await sendSignupOtp();
       else await verifySignupOtp();
     } catch (error) {
       setStatus(error?.message || "Unable to complete this action. Please try again.", true);
       submit.disabled = false;
-      submit.textContent = mode === "login" ? "Sign In" : (codeSent ? "Verify OTP" : "Create Account");
+      submit.textContent = mode === "login" ? "Sign In" : mode === "reset" ? (resetStep === "email" ? "Next" : resetStep === "otp" ? "Verify" : "Finish") : (codeSent ? "Verify OTP" : "Create Account");
     }
   });
 
