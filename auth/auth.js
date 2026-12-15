@@ -121,7 +121,9 @@
       otpInput.value = digits;
       otpInput.dispatchEvent(new Event("input", { bubbles: true }));
     }
-  });\n\n  loginTab.addEventListener("click", () => setMode("login"));
+  });
+
+  loginTab.addEventListener("click", () => setMode("login"));
   signupTab.addEventListener("click", () => setMode("signup"));
   $("forgotPassword").addEventListener("click", async event => {
     event.preventDefault();
