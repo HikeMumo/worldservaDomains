@@ -62,6 +62,9 @@
     const signup = mode === "signup", reset = mode === "reset";
     loginTab.setAttribute("aria-selected", String(mode === "login"));
     signupTab.setAttribute("aria-selected", String(signup));
+    // Move the active underline with the selected tab, matching aria state.
+    loginTab.classList.toggle("active", mode === "login");
+    signupTab.classList.toggle("active", signup);
     $("tabs").hidden = reset;
     $("forgotRow").hidden = signup || reset;
     document.querySelector("label[for=email]").hidden = false;
