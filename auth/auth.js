@@ -19,7 +19,7 @@
   const stopTimer = () => { if (timer) clearInterval(timer); timer = null; };
   const resetCode = () => {
     stopTimer(); codeSent = false; expiresAt = 0;
-    sessionStorage.removeItem("wsDomainsPendingOtp");
+    localStorage.removeItem("wsDomainsPendingOtp");
     otpField.hidden = true; resendRow.hidden = true; resend.hidden = true;
     otpInput.required = false; otpInput.value = ""; otpInput.disabled = false;
     $("email").readOnly = false; resend.disabled = true;
@@ -125,14 +125,14 @@
   // Keep the OTP entry screen when Android suspends/reloads this tab while
   // the user switches to their email app to copy the code. Never store passwords.
   try {
-    const pending = JSON.parse(sessionStorage.getItem("wsDomainsPendingOtp") || "null");
+    const pending = JSON.parse(localStorage.getItem("wsDomainsPendingOtp") || "null");
     if (pending && pending.email && Number(pending.expiresAt) > Date.now()) {
       setMode("signup");
       codeSent = true;
       expiresAt = Number(pending.expiresAt);
       // setMode() clears the pending record; restore it so a later tab reload
       // can recover the OTP screen too.
-      sessionStorage.setItem("wsDomainsPendingOtp", JSON.stringify({ email: pending.email, expiresAt }));
+      localStorage.setItem("wsDomainsPendingOtp", JSON.stringify({ email: pending.email, expiresAt }));
       $("email").value = pending.email;
       $("email").readOnly = true;
       otpField.hidden = false;
@@ -143,10 +143,10 @@
       startTimer(expiresAt);
       setStatus("Your verification code was sent to " + pending.email + ". Enter it here.");
     } else if (pending) {
-      sessionStorage.removeItem("wsDomainsPendingOtp");
+      localStorage.removeItem("wsDomainsPendingOtp");
     }
   } catch (_) {
-    sessionStorage.removeItem("wsDomainsPendingOtp");
+    localStorage.removeItem("wsDomainsPendingOtp");
   }
 
   // A recovery link establishes a session and emits PASSWORD_RECOVERY.
@@ -188,7 +188,7 @@
     codeSent = true; $("email").readOnly = true;
     otpField.hidden = false; resendRow.hidden = false; resend.hidden = true;
     otpInput.required = true; otpInput.focus();
-    sessionStorage.setItem("wsDomainsPendingOtp", JSON.stringify({ email, expiresAt: Date.now() + 120000 }));
+    localStorage.setItem("wsDomainsPendingOtp", JSON.stringify({ email, expiresAt: Date.now() + 120000 }));
     startTimer(); submit.textContent = "Verify OTP";
     setStatus("An OTP has been sent to " + email + ". Enter it within the 2-minute countdown.");
   };
@@ -224,7 +224,7 @@
     if (!data.user) throw new Error("We could not confirm your account. Please request a new OTP.");
     await client.auth.signOut();
     stopTimer();
-    sessionStorage.removeItem("wsDomainsPendingOtp");
+    localStorage.removeItem("wsDomainsPendingOtp");
     setMode("login");
     $("email").value = email;
     setStatus("Account has been created successfully. You can now sign in with your email and password.");
@@ -262,7 +262,7 @@
       const { error } = await client.auth.resend({ type: "signup", email });
       if (error) throw error;
       otpInput.value = ""; otpInput.disabled = false;
-      sessionStorage.setItem("wsDomainsPendingOtp", JSON.stringify({ email, expiresAt: Date.now() + 120000 }));
+      localStorage.setItem("wsDomainsPendingOtp", JSON.stringify({ email, expiresAt: Date.now() + 120000 }));
       startTimer(); submit.textContent = "Verify OTP";
       setStatus("A new OTP has been sent to " + email + ".");
     } catch (error) {
