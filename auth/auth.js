@@ -105,10 +105,6 @@
 
   // Accept OTP autofill and clipboard paste, keeping only the six numeric digits.
   const OTP_SESSION_KEY = "wsDomainsOtpDraft";
-  try {
-    const savedOtp = sessionStorage.getItem(OTP_SESSION_KEY) || "";
-    if (/^\\d{6}$/.test(savedOtp)) otpInput.value = savedOtp;
-  } catch (_) {}
   otpInput.addEventListener("input", () => {
     const digits = otpInput.value.replace(/\\D/g, "").slice(0, 6);
     if (otpInput.value !== digits) otpInput.value = digits;
@@ -161,6 +157,10 @@
       resendRow.hidden = false;
       resend.hidden = true;
       otpInput.required = true;
+      try {
+        const savedOtp = sessionStorage.getItem(OTP_SESSION_KEY) || "";
+        if (/^\d{6}$/.test(savedOtp)) otpInput.value = savedOtp;
+      } catch (_) {}
       submit.textContent = "Verify OTP";
       startTimer(expiresAt);
       setStatus("Your verification code was sent to " + pending.email + ". Enter it here.");
