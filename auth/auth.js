@@ -42,20 +42,24 @@
   };
   const setMode = next => {
     mode = next; resetCode(); form.reset();
-    const signup = mode === "signup";
-    loginTab.setAttribute("aria-selected", String(!signup));
+    const signup = mode === "signup", reset = mode === "reset";
+    loginTab.setAttribute("aria-selected", String(mode === "login"));
     signupTab.setAttribute("aria-selected", String(signup));
+    $("tabs").hidden = reset;
+    $("forgotRow").hidden = signup || reset;
     nameField.hidden = !signup; termsField.hidden = !signup;
-    confirmPasswordField.hidden = !signup;
+    confirmPasswordField.hidden = !(signup || reset);
     $("displayName").required = signup;
     $("termsAccepted").required = signup;
-    $("password").autocomplete = signup ? "new-password" : "current-password";
-    $("confirmPassword").required = signup;
-    heading.textContent = signup ? "Create your account" : "Welcome back";
+    $("password").autocomplete = signup || reset ? "new-password" : "current-password";
+    $("password").required = !reset || true;
+    $("confirmPassword").required = signup || reset;
+    heading.textContent = signup ? "Create your account" : reset ? "Reset your password" : "Welcome back";
     intro.textContent = signup
       ? "Enter your details and create a password. We will then email you an OTP to verify your account."
+      : reset ? "Choose a new password for your account."
       : "Sign in using your email address and password.";
-    submit.textContent = signup ? "Create Account" : "Sign In";
+    submit.textContent = signup ? "Create Account" : reset ? "Update Password" : "Sign In";
     setStatus("");
   };
 
@@ -82,10 +86,22 @@
 
   loginTab.addEventListener("click", () => setMode("login"));
   signupTab.addEventListener("click", () => setMode("signup"));
+  $("forgotPassword").addEventListener("click", async event => {
+    event.preventDefault();
+    const email = $("email").value.trim().toLowerCase();
+    if (!email || !$("email").checkValidity()) { setStatus("Enter your email address first, then choose Forgot password.", true); $("email").focus(); return; }
+    try {
+      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/auth.html?mode=reset" });
+      if (error) throw error;
+      setStatus("If an account exists for " + email + ", a password reset link has been sent. Check your inbox and spam folder.");
+    } catch (error) { setStatus(error?.message || "Unable to request password reset. Try again later.", true); }
+  });
   // Initialize the form in the actual sign-in state; the static HTML fallback
   // button text previously said "Send OTP" even though sign-in is the default.
   setMode("login");
-  if (new URLSearchParams(location.search).get("mode") === "signup") setMode("signup");
+  const requestedMode = new URLSearchParams(location.search).get("mode");
+  if (requestedMode === "signup") setMode("signup");
+  if (requestedMode === "reset") setMode("reset");
 
   const sendSignupOtp = async () => {
     const email = $("email").value.trim().toLowerCase();
@@ -161,7 +177,16 @@
     event.preventDefault(); setStatus("");
     try {
       if (mode === "login") await signIn();
-      else if (!codeSent) await sendSignupOtp();
+      else if (mode === "reset") {
+        const password = $("password").value, confirmation = $("confirmPassword").value;
+        if (password.length < 8) throw new Error("Your password must be at least 8 characters.");
+        if (password !== confirmation) throw new Error("The passwords do not match.");
+        submit.disabled = true; submit.textContent = "Updating…";
+        const { error } = await client.auth.updateUser({ password });
+        if (error) throw error;
+        await client.auth.signOut();
+        setMode("login"); setStatus("Your password has been reset. Sign in using your new password.");
+      } else if (!codeSent) await sendSignupOtp();
       else await verifySignupOtp();
     } catch (error) {
       setStatus(error?.message || "Unable to complete this action. Please try again.", true);
