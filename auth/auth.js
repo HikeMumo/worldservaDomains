@@ -40,6 +40,22 @@
     submit.disabled = false; updateCountdown();
     timer = setInterval(updateCountdown, 250);
   };
+  const showExistingAccount = email => {
+    setMode("login");
+    $("email").value = email;
+    submit.disabled = false;
+    setStatus("This account already exists. Please try signing in instead.", true);
+    const link = document.createElement("a");
+    link.href = "#";
+    link.textContent = "Sign in";
+    link.addEventListener("click", event => {
+      event.preventDefault();
+      $("password").focus();
+    });
+    status.append(" ");
+    status.append(link);
+  };
+
   const setMode = next => {
     mode = next; resetCode(); form.reset();
     const signup = mode === "signup", reset = mode === "reset";
@@ -135,7 +151,8 @@
     // Supabase intentionally returns a user with no identities for an already
     // registered address. It does not send another signup OTP in that case.
     if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-      throw new Error("An account with this email already exists. Please sign in using your password.");
+      showExistingAccount(email);
+      return;
     }
     if (data.session) {
       await client.auth.signOut();
