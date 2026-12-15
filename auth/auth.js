@@ -106,7 +106,7 @@
   // Accept OTP autofill and clipboard paste, keeping only the six numeric digits.
   const OTP_SESSION_KEY = "wsDomainsOtpDraft";
   otpInput.addEventListener("input", () => {
-    const digits = otpInput.value.replace(/\\D/g, "").slice(0, 6);
+    const digits = otpInput.value.replace(/\D/g, "").slice(0, 6);
     if (otpInput.value !== digits) otpInput.value = digits;
     try {
       if (digits.length === 6) sessionStorage.setItem(OTP_SESSION_KEY, digits);
@@ -115,7 +115,7 @@
   });
   otpInput.addEventListener("paste", event => {
     const pasted = (event.clipboardData || window.clipboardData)?.getData("text") || "";
-    const digits = pasted.replace(/\\D/g, "").slice(0, 6);
+    const digits = pasted.replace(/\D/g, "").slice(0, 6);
     if (digits.length) {
       event.preventDefault();
       otpInput.value = digits;
