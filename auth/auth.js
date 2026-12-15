@@ -105,6 +105,15 @@
   if (requestedMode === "signup") setMode("signup");
   if (requestedMode === "reset") setMode("reset");
 
+  // A recovery link establishes a session and emits PASSWORD_RECOVERY.
+  // Switch to the password-update form rather than redirecting the user away.
+  client.auth.onAuthStateChange((event) => {
+    if (event === "PASSWORD_RECOVERY") {
+      setMode("reset");
+      setStatus("Recovery link verified. Choose a new password below.");
+    }
+  });
+
   const sendSignupOtp = async () => {
     const email = $("email").value.trim().toLowerCase();
     const name = $("displayName").value.trim();
@@ -120,7 +129,7 @@
     setStatus("Creating your account and sending an OTP to " + email + "…");
     const { data, error } = await client.auth.signUp({
       email, password,
-      options: { data: { display_name: name } }
+      options: { data: { display_name: name }, emailRedirectTo: location.origin + "/auth.html" }
     });
     if (error) throw error;
     // Supabase intentionally returns a user with no identities for an already
@@ -216,6 +225,12 @@
 
   client.auth.getSession().then(async ({ data, error }) => {
     if (error || !data.session) return;
+    // A recovery email also establishes a session. Keep it on the reset form.
+    if (requestedMode === "reset") {
+      setMode("reset");
+      setStatus("Recovery link verified. Choose a new password below.");
+      return;
+    }
     const { data: verified, error: verifyError } = await client.auth.getUser();
     if (!verifyError && verified.user) location.replace("/account.html");
   });
