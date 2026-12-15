@@ -47,6 +47,8 @@
     signupTab.setAttribute("aria-selected", String(signup));
     $("tabs").hidden = reset;
     $("forgotRow").hidden = signup || reset;
+    document.querySelector("label[for=email]").hidden = reset;
+    $("email").hidden = reset; $("email").required = !reset;
     nameField.hidden = !signup; termsField.hidden = !signup;
     confirmPasswordField.hidden = !(signup || reset);
     $("displayName").required = signup;
