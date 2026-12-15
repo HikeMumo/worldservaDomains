@@ -103,7 +103,29 @@
     });
   });
 
-  // Accept OTP autofill and clipboard paste, keeping only the six numeric digits.\n  otpInput.addEventListener("input", () => {\n    const digits = otpInput.value.replace(/\\D/g, "").slice(0, 6);\n    if (otpInput.value !== digits) otpInput.value = digits;\n  });\n  otpInput.addEventListener("paste", event => {\n    const pasted = (event.clipboardData || window.clipboardData)?.getData("text") || "";\n    const digits = pasted.replace(/\\D/g, "").slice(0, 6);\n    if (digits.length) {\n      event.preventDefault();\n      otpInput.value = digits;\n      otpInput.dispatchEvent(new Event("input", { bubbles: true }));\n    }\n  });\n\n  loginTab.addEventListener("click", () => setMode("login"));
+  // Accept OTP autofill and clipboard paste, keeping only the six numeric digits.
+  const OTP_SESSION_KEY = "wsDomainsOtpDraft";
+  try {
+    const savedOtp = sessionStorage.getItem(OTP_SESSION_KEY) || "";
+    if (/^\\d{6}$/.test(savedOtp)) otpInput.value = savedOtp;
+  } catch (_) {}
+  otpInput.addEventListener("input", () => {
+    const digits = otpInput.value.replace(/\\D/g, "").slice(0, 6);
+    if (otpInput.value !== digits) otpInput.value = digits;
+    try {
+      if (digits.length === 6) sessionStorage.setItem(OTP_SESSION_KEY, digits);
+      else sessionStorage.removeItem(OTP_SESSION_KEY);
+    } catch (_) {}
+  });
+  otpInput.addEventListener("paste", event => {
+    const pasted = (event.clipboardData || window.clipboardData)?.getData("text") || "";
+    const digits = pasted.replace(/\\D/g, "").slice(0, 6);
+    if (digits.length) {
+      event.preventDefault();
+      otpInput.value = digits;
+      otpInput.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });\n\n  loginTab.addEventListener("click", () => setMode("login"));
   signupTab.addEventListener("click", () => setMode("signup"));
   $("forgotPassword").addEventListener("click", async event => {
     event.preventDefault();
